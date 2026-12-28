@@ -3,127 +3,720 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Starfall Trial — Version 1</title>
+  <title>Starfall Trial | Lumen City</title>
+<script src="https://cloudflare.com"></script>
   <style>
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #05050a; font-family: system-ui, -apple-system, sans-serif; color: #fff; }
-    #game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; touch-action: none; }
-    #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
-    .hud-box { position: absolute; pointer-events: auto; touch-action: none; }
-    .hud-editing .hud-box { outline: 2px dashed #00f2fe; background: rgba(0, 242, 254, 0.12); border-radius: 12px; }
-    #top-left { top: 12px; left: 12px; display: flex; flex-direction: column; gap: 6px; }
-    #watcher-badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; background: linear-gradient(135deg, #4a00e0, #8e2de2); border: 1px solid #d580ff; border-radius: 20px; font-weight: 800; font-size: 12px; letter-spacing: 1px; cursor: pointer; box-shadow: 0 0 12px rgba(142, 45, 226, 0.6); }
-    #watcher-dot { width: 9px; height: 9px; border-radius: 50%; background: #00ff88; box-shadow: 0 0 6px #00ff88; }
-    #stats-card { background: rgba(10, 12, 22, 0.78); border: 1px solid rgba(255,255,255,0.15); padding: 8px 12px; border-radius: 10px; min-width: 170px; }
-    .stat-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
-    #hp-bar-bg { width: 100%; height: 8px; background: #222; border-radius: 4px; overflow: hidden; }
-    #hp-bar-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ff2a5f, #ff7b54); transition: width 0.2s; }
-    #quest-box { top: 12px; left: 50%; transform: translateX(-50%); background: rgba(10, 12, 22, 0.82); border: 1px solid #00f2fe; padding: 7px 16px; border-radius: 20px; font-size: 12px; font-weight: 700; color: #00f2fe; text-align: center; max-width: 46vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #top-right { top: 12px; right: 12px; display: flex; align-items: center; gap: 8px; }
-    .pill-btn { background: rgba(10, 12, 22, 0.82); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 7px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    #coin-pill { border-color: #ffd700; color: #ffd700; display: flex; align-items: center; gap: 6px; }
-    #plus-coin { background: #ffd700; color: #000; border: none; border-radius: 50%; width: 20px; height: 20px; font-weight: 900; cursor: pointer; }
-    #joystick-zone { bottom: 22px; left: 24px; width: 116px; height: 116px; border-radius: 50%; background: rgba(255, 255, 255, 0.06); border: 2px solid rgba(0, 242, 254, 0.45); display: flex; align-items: center; justify-content: center; }
-    #joystick-knob { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle, #00f2fe, #0072ff); opacity: 0.85; transform: translate(0px, 0px); }
-    #skills-row { bottom: 96px; right: 20px; display: flex; gap: 10px; }
-    #move-row { bottom: 22px; right: 20px; display: flex; gap: 10px; }
-    .act-btn { width: 54px; height: 54px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); background: rgba(15, 20, 35, 0.85); color: #fff; font-weight: 800; font-size: 11px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
-    .act-btn:active { transform: scale(0.92); }
-    .btn-atk { background: linear-gradient(135deg, #ff0844, #ff5e62); border-color: #ff9a9e; }
-    .btn-dash { background: linear-gradient(135deg, #00c6ff, #0072ff); }
-    .btn-heal { background: linear-gradient(135deg, #11998e, #38ef7d); color: #000; }
-    #narrator-banner { position: fixed; top: 22%; left: 50%; transform: translateX(-50%); width: 82%; max-width: 620px; background: rgba(8, 5, 20, 0.92); border: 1px solid #b84dff; border-radius: 12px; padding: 14px 20px; text-align: center; z-index: 30; display: none; box-shadow: 0 0 25px rgba(184, 77, 255, 0.5); }
-    #narrator-banner h4 { margin: 0 0 6px; color: #d580ff; font-size: 12px; letter-spacing: 2px; }
-    #narrator-banner p { margin: 0; font-size: 14px; line-height: 1.4; color: #fff; }
-    #toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0, 0, 0, 0.88); border: 1px solid #00f2fe; color: #00f2fe; padding: 12px 24px; border-radius: 24px; font-weight: 700; font-size: 14px; z-index: 60; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
-    #toast.show { opacity: 1; }
-    .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; }
-    .modal-card { background: #101322; border: 1px solid #7f00ff; border-radius: 16px; padding: 20px; width: 100%; max-width: 380px; text-align: center; }
-    .modal-card h3 { margin: 0 0 12px; color: #d580ff; }
-    .gfx-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
-    .gfx-btn { padding: 8px 4px; background: #1c2138; border: 1px solid #333; color: #fff; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
-    .gfx-btn.active { border-color: #00f2fe; background: #004e66; }
-    .modal-btn { width: 100%; padding: 11px; margin-top: 8px; border-radius: 10px; border: none; font-weight: 800; cursor: pointer; background: linear-gradient(135deg, #7f00ff, #e100ff); color: #fff; }
-    .modal-btn.sec { background: #222842; border: 1px solid #444; }
-    #pin-field { width: 100%; padding: 12px; font-size: 18px; text-align: center; letter-spacing: 6px; border-radius: 8px; border: 1px solid #444; background: #070912; color: #fff; margin-bottom: 10px; }
-    #watcher-dock { bottom: 155px; left: 16px; background: rgba(15, 8, 30, 0.9); border: 1px solid #e100ff; border-radius: 12px; padding: 8px; display: none; flex-direction: column; gap: 6px; width: 195px; }
-    .w-btn { background: #241242; border: 1px solid #8e2de2; color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; text-align: left; cursor: pointer; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #07080f; font-family: 'Segoe UI', system-ui, sans-serif; color: #e2e8f0; }
+    #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+
+    /* Landscape Orientation Prompt for Portrait Mobile */
+    #rotateOverlay {
+      display: none; position: fixed; inset: 0; background: #07080f; z-index: 9999;
+      flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px;
+    }
+    @media screen and (orientation: portrait) and (max-width: 900px) {
+      #rotateOverlay { display: flex; }
+    }
+    .rotate-icon { font-size: 48px; margin-bottom: 12px; color: #00f0ff; animation: spinHint 2s infinite ease-in-out; }
+    @keyframes spinHint { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-90deg); } }
+
+    /* Top HUD */
+    #hudLayer { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+    .hud-interactive { pointer-events: auto; }
+
+    #playerCard {
+      position: absolute; top: 12px; left: 12px;
+      background: rgba(10, 14, 28, 0.85); border: 1px solid rgba(0, 240, 255, 0.4);
+      border-radius: 10px; padding: 8px 12px; min-width: 210px;
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.15);
+    }
+    .player-header { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; }
+    #watcherBadge {
+      background: linear-gradient(90deg, #7c3aed, #00f0ff); color: #fff;
+      font-size: 10px; padding: 2px 6px; border-radius: 4px; cursor: pointer;
+      letter-spacing: 0.5px; text-transform: uppercase;
+    }
+    .stats-row { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; margin-top: 4px; }
+    .hp-bar-bg { width: 100%; height: 8px; background: #1e293b; border-radius: 4px; margin-top: 6px; overflow: hidden; }
+    #hpBarFill { width: 100%; height: 100%; background: linear-gradient(90deg, #ef4444, #22c55e); transition: width 0.15s; }
+    #zoneTag { font-size: 11px; color: #00f0ff; margin-top: 4px; font-weight: 600; }
+
+    /* Scenario & Narrator Banner */
+    #scenarioBanner {
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      background: rgba(12, 10, 26, 0.9); border: 1px solid #a855f7;
+      border-radius: 8px; padding: 6px 14px; text-align: center; max-width: 44%;
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.3);
+    }
+    #scenarioTitle { font-size: 11px; color: #c084fc; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+    #scenarioGoal { font-size: 12px; color: #f8fafc; margin-top: 2px; }
+
+    #narratorBox {
+      position: absolute; top: 68px; left: 50%; transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.85); border-left: 3px solid #00f0ff; border-right: 3px solid #00f0ff;
+      padding: 8px 18px; font-size: 13px; color: #00f0ff; font-style: italic;
+      display: none; z-index: 25; text-align: center; max-width: 70%;
+    }
+
+    /* Boss Health Bar */
+    #bossHud {
+      position: absolute; top: 66px; left: 50%; transform: translateX(-50%);
+      width: 320px; background: rgba(15, 10, 25, 0.92); border: 1px solid #ef4444;
+      border-radius: 8px; padding: 6px 10px; display: none;
+    }
+    #bossName { font-size: 12px; font-weight: 700; color: #fca5a5; text-align: center; margin-bottom: 4px; }
+    .boss-hp-bg { width: 100%; height: 10px; background: #27151a; border-radius: 4px; overflow: hidden; }
+    #bossHpFill { width: 100%; height: 100%; background: linear-gradient(90deg, #991b1b, #ef4444); transition: width 0.1s; }
+    #bossTelegraph { font-size: 11px; color: #fbbf24; text-align: center; margin-top: 3px; font-weight: 700; min-height: 14px; }
+
+    /* Top Right Quick Buttons */
+    #topRightBtns { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .top-btn {
+      background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(0, 240, 255, 0.45);
+      color: #e2e8f0; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .top-btn:active { transform: scale(0.95); background: rgba(0, 240, 255, 0.2); }
+
+    /* Touch Controls & Custom HUD Elements */
+    .hud-draggable { position: absolute; touch-action: none; }
+    .hud-edit-active .hud-draggable { outline: 2px dashed #fbbf24; background: rgba(251, 191, 36, 0.15); }
+
+    #joystickZone { left: 24px; bottom: 24px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 2px solid rgba(0, 240, 255, 0.35); }
+    #joystickKnob { position: absolute; left: 35px; top: 35px; width: 46px; height: 46px; border-radius: 50%; background: rgba(0, 240, 255, 0.55); pointer-events: none; }
+
+    .action-btn {
+      width: 54px; height: 54px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.82); border: 2px solid #00f0ff;
+      color: #fff; font-size: 11px; font-weight: 800;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .action-btn:active { background: rgba(0, 240, 255, 0.35); transform: scale(0.93); }
+    #btnAtk { right: 26px; bottom: 26px; width: 68px; height: 68px; border-color: #ef4444; background: rgba(127, 29, 29, 0.75); font-size: 13px; }
+    #btnDash { right: 106px; bottom: 24px; border-color: #a855f7; }
+    #btnJump { right: 26px; bottom: 106px; border-color: #38bdf8; }
+    #btnHeal { right: 102px; bottom: 92px; border-color: #22c55e; }
+    #btnRun { right: 168px; bottom: 24px; width: 46px; height: 46px; font-size: 10px; }
+    #btnSit { right: 164px; bottom: 80px; width: 46px; height: 46px; font-size: 10px; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(4, 6, 14, 0.85);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal-card {
+      background: #0f172a; border: 1px solid #00f0ff; border-radius: 12px;
+      width: 100%; max-width: 520px; max-height: 86vh; overflow-y: auto; padding: 16px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 8px; margin-bottom: 12px; }
+    .modal-header h2 { font-size: 16px; color: #00f0ff; }
+    .close-modal { background: #ef4444; border: none; color: #fff; padding: 4px 10px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+    .grid-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 8px; }
+    .item-card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 8px; font-size: 11px; }
+    .item-card button { width: 100%; margin-top: 6px; padding: 5px; border: none; border-radius: 5px; background: #00f0ff; color: #050811; font-weight: 700; cursor: pointer; }
+    .item-card button:disabled { background: #475569; color: #94a3b8; }
+    .tier-btn { padding: 8px 12px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff; font-weight: 700; cursor: pointer; margin-right: 6px; margin-bottom: 6px; }
+    .tier-btn.active { border-color: #00f0ff; background: rgba(0, 240, 255, 0.2); }
+    #hudSaveBar {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; border: 1px solid #fbbf24; padding: 8px 14px; border-radius: 8px;
+      display: none; gap: 8px; z-index: 60;
+    }
   </style>
 </head>
 <body>
-  <canvas id="game-canvas"></canvas>
+ <canvas id="gameCanvas"></canvas>
 
-  <div id="hud">
-    <div id="top-left" class="hud-box">
-      <div id="watcher-badge" onclick="openWatcherAuth()">
-        <span id="watcher-dot"></span>
-        <span>THE WATCHER • LVL <span id="lvl-num">1</span></span>
-      </div>
-      <div id="stats-card">
-        <div class="stat-row"><span>KAIRO_01</span><span id="hp-text">100 / 100 HP</span></div>
-        <div id="hp-bar-bg"><div id="hp-bar-fill"></div></div>
-        <div style="font-size:10px; color:#aaa; margin-top:4px;" id="zone-label">Zone: Lumen City</div>
-      </div>
-    </div>
-
-    <div id="quest-box" class="hud-box">Quest 1: Reach the Fallen Meteor or Safe Cafe</div>
-
-    <div id="top-right" class="hud-box">
-      <div id="coin-pill" class="pill-btn">
-        <span>★</span><span id="coins-val">120</span>
-        <button id="plus-coin" onclick="toast('Coming Soon')">+</button>
-      </div>
-      <button class="pill-btn" onclick="toggleFPP()">FPP</button>
-      <button class="pill-btn" onclick="openSettings()">⚙️ HUD / GFX</button>
-    </div>
-
-    <div id="watcher-dock" class="hud-box">
-      <div style="font-size:10px; color:#e100ff; font-weight:800;">WATCHER ENGINE ACTIVE</div>
-      <button class="w-btn" onclick="toggleTimeFreeze()">⏱️ Time Freeze (Clap/Tap)</button>
-      <button class="w-btn" onclick="voiceTeleport()">🎙️ Voice Teleport</button>
-      <button class="w-btn" onclick="teleportTo(0, 82, -160)">🏝️ TP: Starhaven Island</button>
-      <button class="w-btn" onclick="toggleGodMode()">⚡ God Mode: <span id="god-lbl">OFF</span></button>
-      <button class="w-btn" onclick="unlockFreeVault()">💎 Platinum Vault: FREE</button>
-    </div>
-
-    <div id="joystick-zone" class="hud-box"><div id="joystick-knob"></div></div>
-
-    <div id="skills-row" class="hud-box">
-      <button class="act-btn btn-atk" onclick="doAttack()">ATK</button>
-      <button class="act-btn btn-dash" onclick="doDash()">DASH</button>
-      <button class="act-btn btn-heal" onclick="doHeal()">HEAL (<span id="heal-charges">3</span>)</button>
-    </div>
-    <div id="move-row" class="hud-box">
-      <button class="act-btn" onclick="doSit()">SIT</button>
-      <button class="act-btn" id="run-btn" onclick="toggleRun()">RUN</button>
-      <button class="act-btn" onclick="doJump()">JUMP</button>
-    </div>
+  <div id="rotateOverlay">
+    <div class="rotate-icon">📱</div>
+    <h2 style="color:#00f0ff;margin-bottom:8px;">Landscape Recommended</h2>
+    <p style="font-size:13px;color:#94a3b8;">Rotate your device horizontally for full Lumen City controls.</p>
   </div>
 
-  <div id="narrator-banner">
-    <h4>[ THE NARRATOR — SCENARIO 1 ]</h4>
-    <p id="narrator-text">The sky fractures above Lumen City. Survive the Starfall and reach the Crater Plaza!</p>
+  <div id="hudLayer">
+    <div id="playerCard" class="hud-interactive">
+      <div class="player-header">
+        <span id="playerNameDisplay">Dokja_01</span>
+        <span id="watcherBadge" onclick="openModal('watcherModal')">THE WATCHER</span>
+      </div>
+      <div class="stats-row">
+        <span>Lv.<strong id="lvlDisplay">1</strong></span>
+        <span>Coins: <strong id="coinDisplay" style="color:#fbbf24;">500</strong></span>
+        <span>Tier: <strong id="tierDisplay">LOW</strong></span>
+      </div>
+      <div class="hp-bar-bg"><div id="hpBarFill"></div></div>
+      <div id="zoneTag">📍 Crater Plaza — Lumen City</div>
+    </div>
+
+    <div id="scenarioBanner">
+      <div id="scenarioTitle">SCENARIO 1: THE SKY RIFT</div>
+      <div id="scenarioGoal">Survive the Starfall & clear Boss 1 Portal</div>
+    </div>
+
+    <div id="narratorBox"></div>
+
+    <div id="bossHud">
+      <div id="bossName">GATEKEEPER OF ASH</div>
+      <div class="boss-hp-bg"><div id="bossHpFill"></div></div>
+      <div id="bossTelegraph"></div>
+    </div>
+
+    <div id="topRightBtns" class="hud-interactive">
+      <button class="top-btn" onclick="toggleCameraMode()">CAM: <span id="camModeText">TPP</span></button>
+      <button class="top-btn" onclick="openModal('storeModal')">PLATINUM STORE</button>
+      <button class="top-btn" onclick="openModal('settingsModal')">SETTINGS</button>
+      <button class="top-btn" id="adminBtn" style="display:none;border-color:#a855f7;" onclick="openModal('adminModal')">ADMIN</button>
+    </div>
+
+    <!-- Custom Draggable Touch Controls -->
+    <div id="joystickZone" class="hud-draggable hud-interactive" data-hud="joy">
+      <div id="joystickKnob"></div>
+    </div>
+    <button id="btnAtk" class="action-btn hud-draggable hud-interactive" data-hud="atk">ATK</button>
+    <button id="btnDash" class="action-btn hud-draggable hud-interactive" data-hud="dash">DASH</button>
+    <button id="btnJump" class="action-btn hud-draggable hud-interactive" data-hud="jump">JUMP</button>
+    <button id="btnHeal" class="action-btn hud-draggable hud-interactive" data-hud="heal">HEAL<br><span id="healCount">3</span></button>
+    <button id="btnRun" class="action-btn hud-draggable hud-interactive" data-hud="run">RUN</button>
+    <button id="btnSit" class="action-btn hud-draggable hud-interactive" data-hud="sit">SIT</button>
   </div>
 
-  <div id="toast"></div>
+  <div id="hudSaveBar">
+    <span style="font-size:12px;color:#fbbf24;align-self:center;">Drag buttons to customize layout</span>
+    <button class="top-btn" style="border-color:#22c55e;" onclick="saveHudLayout()">SAVE HUD</button>
+    <button class="top-btn" style="border-color:#ef4444;" onclick="resetHudLayout()">RESET</button>
+  </div>
 
-  <div id="settings-modal" class="modal-bg">
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop">
     <div class="modal-card">
-      <h3>GRAPHICS & CUSTOM HUD</h3>
-      <div style="font-size:12px; color:#aaa;">Graphics Tier (Low = Best FPS on Mobile)</div>
-      <div class="gfx-grid">
-        <button class="gfx-btn active" id="gfx-Low" onclick="setGraphics('Low')">LOW</button>
-        <button class="gfx-btn" id="gfx-Standard" onclick="setGraphics('Standard')">STD</button>
-        <button class="gfx-btn" id="gfx-High" onclick="setGraphics('High')">HIGH</button>
-        <button class="gfx-btn" id="gfx-Ultra" onclick="setGraphics('Ultra')">ULTRA</button>
+      <div class="modal-header"><h2>Settings & 4-Tier Graphics</h2><button class="close-modal" onclick="closeModals()">X</button></div>
+      <p style="font-size:12px;color:#94a3b8;margin-bottom:8px;">Graphics Preset (Low = 60 FPS Mobile Default):</p>
+      <div id="tierBtns">
+        <button class="tier-btn active" onclick="setGraphicsTier('LOW', this)">Low (60 FPS)</button>
+        <button class="tier-btn" onclick="setGraphicsTier('STANDARD', this)">Standard</button>
+        <button class="tier-btn" onclick="setGraphicsTier('HIGH', this)">High</button>
+        <button class="tier-btn" onclick="setGraphicsTier('ULTRA', this)">Ultra</button>
       </div>
-      <button class="modal-btn" id="edit-hud-btn" onclick="toggleHudEdit()">✏️ Drag & Move HUD Buttons</button>
-      <button class="modal-btn sec" onclick="resetHudLayout()">↺ Reset HUD Positions</button>
-      <button class="modal-btn sec" onclick="closeModals()">Close</button>
+      <hr style="border-color:#1e293b;margin:12px 0;">
+      <p style="font-size:12px;color:#94a3b8;margin-bottom:8px;">Controls & Custom HUD:</p>
+      <button class="top-btn" onclick="enableHudEditor()">Edit Drag-and-Drop HUD</button>
+      <button class="top-btn" onclick="teleportPlayer(0, 1.2, 28)">Warp to Safe Cafe</button>
+      <button class="top-btn" onclick="teleportPlayer(0, 1.2, 0)">Warp to Crater Plaza</button>
     </div>
   </div>
 
-  <div id="watcher-modal" class="modal-bg">
+  <!-- Platinum Store Modal -->
+  <div id="storeModal" class="modal-backdrop">
     <div class="modal-card">
-      <h3>THE WATCHER VERIFICATION</h3>
+      <div class="modal-header"><h2>Platinum Store (Unlocks After Scenario 5)</h2><button class="close-modal" onclick="closeModals()">X</button></div>
+      <p id="storeLockNotice" style="font-size:12px;color:#fbbf24;margin-bottom:8px;">Complete Scenario 5 to unlock Platinum Vault (5,000 Coins each). Gold (30,000) & VIP Mythical reserved for Part 2.</p>
+      <div id="storeGrid" class="grid-list"></div>
+    </div>
+  </div>
 
+  <!-- Watcher Verification & Admin Modal -->
+  <div id="watcherModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header"><h2>Identity Verification</h2><button class="close-modal" onclick="closeModals()">X</button></div>
+      <p style="font-size:12px;color:#94a3b8;margin-bottom:8px;">Enter Secret PIN (777777 for The Watcher, 222222 for Level-2 Admin):</p>
+      <input id="pinInput" type="password" maxlength="6" placeholder="Enter 6-digit PIN" style="width:100%;padding:8px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;margin-bottom:8px;" />
+      <button class="top-btn" style="width:100%;background:#7c3aed;border:none;padding:8px;" onclick="verifyAdminPin()">Verify Authority</button>
+      <div id="watcherControls" style="display:none;margin-top:12px;border-top:1px solid #334155;padding-top:10px;">
+        <h3 style="font-size:13px;color:#00f0ff;margin-bottom:6px;">THE WATCHER — Sovereign Authority</h3>
+        <div class="grid-list">
+          <button class="top-btn" onclick="toggleTimeFreeze()">⏱ Time Freeze (Clap/Tap)</button>
+          <button class="top-btn" onclick="toggleGodMode()">🛡 God Mode</button>
+          <button class="top-btn" onclick="teleportPlayer(0, 82, -60)">🏝 Starhaven Island</button>
+          <button class="top-btn" onclick="unlockFreePlatinum()">💎 100% Free Platinum</button>
+          <button class="top-btn" onclick="voiceCommandSim()">🎙 Voice Warp</button>
+          <button class="top-btn" onclick="liveEngineBoost()">⚡ Live Engine Overdrive</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level-2 Admin Modal -->
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header"><h2>Level-2 Admin — 10 Event Skills</h2><button class="close-modal" onclick="closeModals()">X</button></div>
+      <div id="l2SkillGrid" class="grid-list"></div>
+    </div>
+  </div>
+
+<script>
+const STATE = {
+  tier: 'LOW',
+  hp: 100, maxHp: 100,
+  coins: 500, level: 1,
+  scenario: 1, unlockedPortals: 1,
+  camMode: 'TPP', yaw: 0, pitch: 0.25,
+  isRunning: false, isSitting: false,
+  healCharges: 3, dashCd: 0, atkCd: 0, hitStop: 0,
+  trialGearActive: false, platinumUnlocked: false, freePlatinum: false,
+  isWatcher: false, isL2Admin: false, timeFrozen: false, godMode: false,
+  inBossFight: false, activeBoss: null,
+  equippedSword: 'Iron Blade', equippedOutfit: 'Citizen Coat', equippedAbility: 'None'
+};
+
+// Audio Synth
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, dur = 0.12, type = 'triangle', vol = 0.08) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + dur);
+}
+
+// Three.js Renderer & Scene
+const canvas = document.getElementById('gameCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(1);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x090b16);
+scene.fog = new THREE.FogExp2(0x090b16, 0.011);
+
+const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 350);
+
+const hemiLight = new THREE.HemisphereLight(0x6366f1, 0x0f172a, 1.1);
+scene.add(hemiLight);
+const dirLight = new THREE.DirectionalLight(0x00f0ff, 0.8);
+dirLight.position.set(30, 60, 20);
+scene.add(dirLight);
+
+// Ground & Crater Plaza
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(320, 320),
+  new THREE.MeshLambertMaterial({ color: 0x0d111d })
+);
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+
+const craterRing = new THREE.Mesh(
+  new THREE.RingGeometry(8, 12, 32),
+  new THREE.MeshBasicMaterial({ color: 0x00f0ff, side: THREE.DoubleSide })
+);
+craterRing.rotation.x = -Math.PI / 2;
+craterRing.position.y = 0.04;
+scene.add(craterRing);
+
+// Sky Rift & Falling Meteor (Scenario 1)
+const skyRift = new THREE.Mesh(
+  new THREE.RingGeometry(4, 18, 24),
+  new THREE.MeshBasicMaterial({ color: 0xa855f7, side: THREE.DoubleSide })
+);
+skyRift.position.set(0, 65, -20);
+skyRift.rotation.x = Math.PI / 3;
+scene.add(skyRift);
+
+const meteor = new THREE.Mesh(
+  new THREE.DodecahedronGeometry(2.2, 0),
+  new THREE.MeshBasicMaterial({ color: 0xff5500 })
+);
+meteor.position.set(0, 62, -20);
+scene.add(meteor);
+
+// Lumen City Skyscrapers (Dark-Gothic Blocky with Cyan/Purple Neon Trim)
+const colliders = [];
+function buildSkyscraper(x, z, w, h, d, trimColor) {
+  const mat = new THREE.MeshLambertMaterial({ color: 0x111625 });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  mesh.position.set(x, h / 2, z);
+  scene.add(mesh);
+  const trim = new THREE.Mesh(
+    new THREE.BoxGeometry(w + 0.25, 0.4, d + 0.25),
+    new THREE.MeshBasicMaterial({ color: trimColor })
+  );
+  trim.position.set(x, h - 1, z);
+  scene.add(trim);
+  colliders.push({ x, z, hw: w / 2 + 0.6, hd: d / 2 + 0.6 });
+}
+
+const cityCoords = [
+  [-28, -28, 12, 42, 12, 0x00f0ff], [28, -28, 14, 50, 14, 0xa855f7],
+  [-32, 22, 12, 36, 12, 0xa855f7], [30, 26, 14, 45, 14, 0x00f0ff],
+  [-55, -10, 16, 58, 16, 0x00f0ff], [55, -12, 16, 62, 16, 0xa855f7],
+  [-20, -62, 14, 48, 14, 0xa855f7], [22, -62, 14, 52, 14, 0x00f0ff]
+];
+cityCoords.forEach(b => buildSkyscraper(...b));
+
+// Safe Cafe (Enterable Live Lobby with Warm Amber Lights)
+const cafeGroup = new THREE.Group();
+cafeGroup.position.set(0, 0, 28);
+const cafeFloor = new THREE.Mesh(new THREE.BoxGeometry(16, 0.2, 12), new THREE.MeshLambertMaterial({ color: 0x3b2314 }));
+const cafeRoof = new THREE.Mesh(new THREE.BoxGeometry(16.6, 0.4, 12.6), new THREE.MeshLambertMaterial({ color: 0x1e130c }));
+cafeRoof.position.y = 5.2;
+const cafeBackWall = new THREE.Mesh(new THREE.BoxGeometry(16, 5, 0.4), new THREE.MeshLambertMaterial({ color: 0x29180e }));
+cafeBackWall.position.set(0, 2.5, 5.8);
+const cafeLight = new THREE.PointLight(0xffaa33, 1.5, 22);
+cafeLight.position.set(0, 4, 0);
+const cafeSign = new THREE.Mesh(new THREE.BoxGeometry(6, 0.9, 0.3), new THREE.MeshBasicMaterial({ color: 0xffb703 }));
+cafeSign.position.set(0, 4.6, -6.1);
+cafeGroup.add(cafeFloor, cafeRoof, cafeBackWall, cafeLight, cafeSign);
+scene.add(cafeGroup);
+
+// Floating Starhaven Admin Island
+const islandGroup = new THREE.Group();
+islandGroup.position.set(0, 80, -60);
+const islandBase = new THREE.Mesh(new THREE.CylinderGeometry(18, 6, 8, 8), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+const islandTop = new THREE.Mesh(new THREE.CylinderGeometry(18.2, 18.2, 0.6, 8), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
+islandTop.position.y = 4.1;
+islandGroup.add(islandBase, islandTop);
+scene.add(islandGroup);
+
+// 5 Gated Dark-Gothic Boss Portals
+const portalData = [
+  { id: 1, name: 'Portal 1: Gatekeeper of Ash', boss: 'GATEKEEPER OF ASH', x: -16, z: -12, hp: 220, dmg: 14, reward: 600 },
+  { id: 2, name: 'Portal 2: Neon Stalker', boss: 'NEON STALKER', x: 16, z: -12, hp: 320, dmg: 18, reward: 900 },
+  { id: 3, name: 'Portal 3: Abyssal Knight', boss: 'ABYSSAL KNIGHT', x: -18, z: -42, hp: 450, dmg: 22, reward: 1200 },
+  { id: 4, name: 'Portal 4: Void Sovereign', boss: 'VOID SOVEREIGN', x: 18, z: -42, hp: 600, dmg: 26, reward: 1600 },
+  { id: 5, name: 'Portal 5: Starfall Monarch', boss: 'STARFALL MONARCH', x: 0, z: -78, hp: 850, dmg: 32, reward: 2500 }
+];
+const portalMeshes = [];
+portalData.forEach(p => {
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(2.2, 0.25, 8, 24),
+    new THREE.MeshBasicMaterial({ color: p.id === 1 ? 0x00f0ff : 0x475569 })
+  );
+  ring.position.set(p.x, 2.5, p.z);
+  scene.add(ring);
+  portalMeshes.push({ data: p, mesh: ring });
+});
+
+// Blocky Procedural Hero with Articulated Limbs
+const player = new THREE.Group();
+player.position.set(0, 0, 4);
+const bodyMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+const skinMat = new THREE.MeshLambertMaterial({ color: 0xf1c27d });
+const coatMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+
+const torso = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.2, 0.5), coatMat);
+torso.position.y = 1.5;
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.65), skinMat);
+head.position.y = 2.45;
+const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.9, 0.35), bodyMat);
+leftLeg.position.set(-0.22, 0.45, 0);
+const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.9, 0.35), bodyMat);
+rightLeg.position.set(0.22, 0.45, 0);
+const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.85, 0.3), coatMat);
+leftArm.position.set(-0.62, 1.55, 0);
+const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.85, 0.3), coatMat);
+rightArm.position.set(0.62, 1.55, 0);
+
+const swordMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(0.12, 1.35, 0.22),
+  new THREE.MeshBasicMaterial({ color: 0x00f0ff })
+);
+swordMesh.position.set(0, -0.55, 0.45);
+swordMesh.rotation.x = Math.PI / 3;
+rightArm.add(swordMesh);
+
+player.add(torso, head, leftLeg, rightLeg, leftArm, rightArm);
+scene.add(player);
+
+// Boss Entity
+const bossMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(2.2, 3.6, 2.2),
+  new THREE.MeshLambertMaterial({ color: 0x7f1d1d })
+);
+bossMesh.visible = false;
+scene.add(bossMesh);
+
+// Movement & Controls
+let joyVec = { x: 0, y: 0 }, velY = 0, onGround = true, swingTimer = 0;
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Space') triggerJump();
+  if (e.code === 'ShiftLeft') triggerDash();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+window.addEventListener('mousedown', e => { if (e.target === canvas) triggerAttack(); });
+window.addEventListener('mousemove', e => {
+  if (e.buttons === 1) {
+    STATE.yaw -= e.movementX * 0.005;
+    STATE.pitch = Math.max(-0.4, Math.min(0.85, STATE.pitch + e.movementY * 0.005));
+  }
+});
+
+let camTouchId = null, lastTouchX = 0, lastTouchY = 0;
+canvas.addEventListener('touchstart', e => {
+  for (const t of e.changedTouches) {
+    if (camTouchId === null) { camTouchId = t.identifier; lastTouchX = t.clientX; lastTouchY = t.clientY; }
+  }
+});
+canvas.addEventListener('touchmove', e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === camTouchId) {
+      STATE.yaw -= (t.clientX - lastTouchX) * 0.007;
+      STATE.pitch = Math.max(-0.4, Math.min(0.85, STATE.pitch + (t.clientY - lastTouchY) * 0.007));
+      lastTouchX = t.clientX; lastTouchY = t.clientY;
+    }
+  }
+});
+canvas.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) { if (t.identifier === camTouchId) camTouchId = null; }
+});
+
+const joyZone = document.getElementById('joystickZone');
+const joyKnob = document.getElementById('joystickKnob');
+let joyTouchId = null, hudEditMode = false;
+
+joyZone.addEventListener('touchstart', e => {
+  if (hudEditMode) return;
+  joyTouchId = e.changedTouches[0].identifier;
+});
+joyZone.addEventListener('touchmove', e => {
+  if (hudEditMode) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) {
+      const r = joyZone.getBoundingClientRect();
+      const dx = t.clientX - (r.left + r.width / 2);
+      const dy = t.clientY - (r.top + r.height / 2);
+      const dist = Math.min(38, Math.hypot(dx, dy));
+      const ang = Math.atan2(dy, dx);
+      joyKnob.style.left = (35 + Math.cos(ang) * dist) + 'px';
+      joyKnob.style.top = (35 + Math.sin(ang) * dist) + 'px';
+      joyVec.x = (Math.cos(ang) * dist) / 38;
+      joyVec.y = (Math.sin(ang) * dist) / 38;
+    }
+  }
+});
+joyZone.addEventListener('touchend', () => {
+  joyTouchId = null; joyVec = { x: 0, y: 0 };
+  joyKnob.style.left = '35px'; joyKnob.style.top = '35px';
+});
+// Action Buttons & Combat (Hit-Stop, Telegraphed Bosses, Scenario 3 Trial Gear)
+function triggerJump() {
+  if (onGround && !STATE.timeFrozen) {
+    STATE.isSitting = false;
+    velY = 9.5;
+    onGround = false;
+    playTone(320, 0.1);
+  }
+}
+
+function triggerDash() {
+  if (STATE.dashCd <= 0 && !STATE.timeFrozen) {
+    STATE.isSitting = false;
+    STATE.dashCd = 1.2;
+    const fwdX = -Math.sin(STATE.yaw) * 4.2;
+    const fwdZ = -Math.cos(STATE.yaw) * 4.2;
+    player.position.x += fwdX;
+    player.position.z += fwdZ;
+    playTone(540, 0.14, 'sawtooth');
+  }
+}
+
+function triggerHeal() {
+  if (STATE.healCharges > 0 && STATE.hp < STATE.maxHp) {
+    STATE.healCharges--;
+    STATE.hp = Math.min(STATE.maxHp, STATE.hp + 45);
+    document.getElementById('healCount').textContent = STATE.healCharges;
+    playTone(660, 0.2, 'sine');
+    updateHud();
+  }
+}
+
+function triggerAttack() {
+  if (STATE.atkCd > 0 || STATE.timeFrozen) return;
+  STATE.isSitting = false;
+  STATE.atkCd = 0.36;
+  swingTimer = 0.28;
+  playTone(210, 0.12, 'square');
+
+  if (STATE.inBossFight && STATE.activeBoss) {
+    const dist = player.position.distanceTo(bossMesh.position);
+    if (dist < 5.2) {
+      const bonus = STATE.trialGearActive ? 25 : 0;
+      const swordPower = STATE.equippedSword !== 'Iron Blade' ? 35 : 0;
+      const dmg = 34 + bonus + swordPower + (STATE.godMode ? 999 : 0);
+      STATE.activeBoss.currentHp -= dmg;
+      STATE.hitStop = 0.055; // Impact hit-stop frame freeze
+      playTone(130, 0.18, 'sawtooth', 0.14);
+      document.getElementById('bossHpFill').style.width = Math.max(0, (STATE.activeBoss.currentHp / STATE.activeBoss.hp) * 100) + '%';
+      if (STATE.activeBoss.currentHp <= 0) finishBossFight();
+    }
+  }
+}
+
+document.getElementById('btnAtk').onclick = triggerAttack;
+document.getElementById('btnDash').onclick = triggerDash;
+document.getElementById('btnJump').onclick = triggerJump;
+document.getElementById('btnHeal').onclick = triggerHeal;
+document.getElementById('btnRun').onclick = () => { STATE.isRunning = !STATE.isRunning; };
+document.getElementById('btnSit').onclick = () => { STATE.isSitting = !STATE.isSitting; };
+
+// Narrator & Scenarios 1-5 Progression
+function showNarrator(msg, ms = 4000) {
+  const box = document.getElementById('narratorBox');
+  box.textContent = msg;
+  box.style.display = 'block';
+  clearTimeout(box._t);
+  box._t = setTimeout(() => { box.style.display = 'none'; }, ms);
+}
+
+setTimeout(() => {
+  showNarrator('"[The Starfall Trial has begun. Clear Scenarios 1–5 to survive Lumen City.]"', 5500);
+}, 900);
+
+function startBossFight(pData) {
+  STATE.inBossFight = true;
+  STATE.activeBoss = { ...pData, currentHp: pData.hp, atkTimer: 2.2, telegraphing: false };
+  bossMesh.position.set(pData.x, 1.8, pData.z - 6);
+  bossMesh.visible = true;
+  document.getElementById('bossHud').style.display = 'block';
+  document.getElementById('bossName').textContent = pData.boss;
+  document.getElementById('bossHpFill').style.width = '100%';
+  document.getElementById('bossTelegraph').textContent = '';
+
+  if (pData.id === 3) {
+    STATE.trialGearActive = true;
+    swordMesh.material.color.setHex(0xfbbf24);
+    showNarrator('"[Scenario 3 Trial Gear Granted: Starlight Ring, Cloak & Blade (Expires after Scenario 4)!]"', 5000);
+  }
+}
+
+function finishBossFight() {
+  const cleared = STATE.activeBoss;
+  STATE.inBossFight = false;
+  STATE.activeBoss = null;
+  bossMesh.visible = false;
+  document.getElementById('bossHud').style.display = 'none';
+
+  STATE.coins += cleared.reward;
+  STATE.level++;
+  STATE.healCharges = 3;
+  document.getElementById('healCount').textContent = '3';
+
+  if (cleared.id === 4 && STATE.trialGearActive) {
+    STATE.trialGearActive = false;
+    swordMesh.material.color.setHex(0x00f0ff);
+    showNarrator('"[Scenario 4 Complete. Your temporary Trial Ring, Cloak & Sword have vanished!]"', 5000);
+  }
+
+  if (cleared.id >= STATE.unlockedPortals && STATE.unlockedPortals < 5) {
+    STATE.unlockedPortals = cleared.id + 1;
+    STATE.scenario = cleared.id + 1;
+    portalMeshes[cleared.id].mesh.material.color.setHex(0x00f0ff);
+  } else if (cleared.id === 5) {
+    STATE.platinumUnlocked = true;
+    showNarrator('"[SCENARIO 5 CLEARED! Platinum Store Vault is now UNLOCKED!]"', 6000);
+  }
+  updateHud();
+}
+
+// 4-Tier Graphics Switcher
+function setGraphicsTier(tier, btn) {
+  STATE.tier = tier;
+  document.getElementById('tierDisplay').textContent = tier;
+  document.querySelectorAll('.tier-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (tier === 'LOW') { renderer.setPixelRatio(1); scene.fog.density = 0.011; }
+  if (tier === 'STANDARD') { renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio)); scene.fog.density = 0.009; }
+  if (tier === 'HIGH') { renderer.setPixelRatio(Math.min(2, window.devicePixelRatio)); scene.fog.density = 0.007; }
+  if (tier === 'ULTRA') { renderer.setPixelRatio(window.devicePixelRatio); scene.fog.density = 0.005; }
+}
+
+// Drag-and-Drop Custom HUD (localStorage)
+function enableHudEditor() {
+  closeModals();
+  hudEditMode = true;
+  document.getElementById('hudLayer').classList.add('hud-edit-active');
+  document.getElementById('hudSaveBar').style.display = 'flex';
+}
+document.querySelectorAll('.hud-draggable').forEach(el => {
+  el.addEventListener('touchmove', e => {
+    if (!hudEditMode) return;
+    const t = e.touches[0];
+    el.style.left = (t.clientX - el.offsetWidth / 2) + 'px';
+    el.style.top = (t.clientY - el.offsetHeight / 2) + 'px';
+    el.style.right = 'auto'; el.style.bottom = 'auto';
+  });
+});
+function saveHudLayout() {
+  const layout = {};
+  document.querySelectorAll('.hud-draggable').forEach(el => {
+    layout[el.dataset.hud] = { left: el.style.left, top: el.style.top };
+  });
+  localStorage.setItem('starfall_hud_v1', JSON.stringify(layout));
+  exitHudEditor();
+}
+function resetHudLayout() {
+  localStorage.removeItem('starfall_hud_v1');
+  location.reload();
+}
+function exitHudEditor() {
+  hudEditMode = false;
+  document.getElementById('hudLayer').classList.remove('hud-edit-active');
+  document.getElementById('hudSaveBar').style.display = 'none';
+}
+(function loadHud() {
+  const saved = JSON.parse(localStorage.getItem('starfall_hud_v1') || 'null');
+  if (!saved) return;
+  document.querySelectorAll('.hud-draggable').forEach(el => {
+    const pos = saved[el.dataset.hud];
+    if (pos && pos.left) { el.style.left = pos.left; el.style.top = pos.top; el.style.right = 'auto'; el.style.bottom = 'auto'; }
+  });
+})();
+
+// Platinum Store (7 Swords, 7 Outfits, 7 Abilities @ 5,000 Coins)
+const PLATINUM_ITEMS = [
+  ...['Starfall Edge', 'Void Cleaver', 'Chrono Katana', 'Nebula Greatsword', 'Abyssal Fang', 'Aether Saber', 'Monarch Blade'].map(n => ({ type: 'Sword', name: n })),
+  ...['Shadow Trench', 'Starlight Mantle', 'Cyber Paladin', 'Void Walker', 'Neon Reaper', 'Astral Sovereign', 'Eclipse Armor'].map(n => ({ type: 'Outfit', name: n })),
+  ...['Meteor Slash', 'Blink Step', 'Soul Drain', 'Thunder Roar', 'Void Barrier', 'Starburst Nova', 'Chrono Echo'].map(n => ({ type: 'Ability', name: n }))
+];
+function renderStore() {
+  const grid = document.getElementById('storeGrid');
+  grid.innerHTML = '';
+  const canAccess = STATE.platinumUnlocked || STATE.freePlatinum;
+  document.getElementById('storeLockNotice').style.display = canAccess ? 'none' : 'block';
+  PLATINUM_ITEMS.forEach(item => {
+    const cost = STATE.freePlatinum ? 0 : 5000;
+    const card = document.createElement('div');
+    card.className = 'item-card';
+    card.innerHTML = `<strong>${item.name}</strong><br><span style="color:#94a3b8;">${item.type} • ${cost} Coins</span>`;
+    const btn = document.createElement('button');
+    btn.textContent = canAccess ? (cost === 0 ? 'CLAIM FREE' : 'BUY 5,000') : 'LOCKED (SC. 5)';
+    btn.disabled = !canAccess || STATE.coins < cost;
+    btn.onclick = () => {
+      STATE.coins -= cost;
+      if (item.type === 'Sword') { STATE.equippedSword = item.name; swordMesh.material.color.setHex(0xc084fc); }
+      if (item.type === 'Outfit') { STATE.equippedOutfit = item.name; coatMat.color.setHex(0x3b0764); }
+      if (item.type === 'Ability') { STATE.equippedAbility = item.name; }
+      updateHud(); renderStore();
+    };
+    card.appendChild(btn);
+    grid.appendChild(card);
+  });
+}
+
+// The Watcher (PIN 777777) & Level-2 Admin (10 Balanced Skills)
+function verifyAdminPin() {
+  const pin = document.getElementById('pinInput').value;
+  if (pin === '777777') {
+    STATE.isWatcher = true;
+    document.getElementById('watcherControls').style.display = 'block';
+    showNarrator('"[THE WATCHER AUTHORITY VERIFIED. Reality Engine Unlocked.]"', 4000);
+  } else if (pin === '222222') {
+    STATE.isL2Admin = true;
+    document.getElementById('adminBtn').style.display = 'inline-block';
+    closeModals(); openModal('adminModal');
+  } else {
+    alert('Invalid Authority PIN.');
+  }
+}
+function toggleTimeFreeze() { STATE.timeFrozen = !STATE.timeFrozen; showNarrator(STATE.timeFrozen ? '"[TIME FROZEN BY THE WATCHER]"' : '"[TIME RESUMED]"'); }
+function toggleGodMode() { STATE.godMode = !STATE.godMode; STATE.hp = STATE.maxHp; updateHud(); showNarrator('"[GOD MODE: ' + (STATE.godMode ? 'ON' : 'OFF') + ']"'); }
+function unlockFreePlatinum() { STATE.freePlatinum = true; STATE.platinumUnlocked = true; showNarrator('"[100% FREE PLATINUM VAULT GRANTED]"'); }
+function voiceCommandSim() { teleportPlayer(0, 1.2, -74); showNarrator('"[VOICE WARP: Portal 5 Monarch Gate]"'); }
+function liveEngineBoost() { STATE.coins += 10000; STATE.maxHp = 250; STATE.hp = 250; updateHud(); showNarrator('"[LIVE ENGINE BOOST: +10,000 Coins & 250 Max HP]"'); }
+
+const L2_SKILLS = ['Observer Cam', 'Speed Boost', 'Area Stun', 'Knockback Pulse', 'Silence Aura', 'Mob Spawner', 'Instant Heal Aura', 'Shield Wall', 'Global Announce', 'Weather Shift'];
+const l2Grid = document.getElementById('l2SkillGrid');
+L2_SKILLS.forEach(sk => {
+  const b = document.createElement('button');
